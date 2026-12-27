@@ -1,0 +1,2905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Voice Capture &amp; Translation</title>
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --card-bg: #121827;
+            --card-border: #1f293d;
+            --text-main: #f8fafc;
+            --text-sub: #94a3b8;
+            --accent-blue: #2563eb;
+            --accent-cyan: #06b6d4;
+            --btn-pink: #be123c;
+            --btn-blue: #1d4ed8;
+            --orange-tag: #d97706;
+            --green-target: #4ade80;
+            --source-grey: #cbd5e1;
+            --scrollbar-thumb: #334155;
+            --scrollbar-thumb-hover: #475569;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, "Noto Sans SC", "Microsoft YaHei", sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            padding: 24px;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1100px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .tab-group {
+            display: flex;
+            background: #111827;
+            border: 1px solid var(--card-border);
+            border-radius: 30px;
+            padding: 4px;
+            gap: 4px;
+        }
+
+        .tab-btn {
+            background: transparent;
+            color: var(--text-sub);
+            border: none;
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .tab-btn.active {
+            background: var(--accent-blue);
+            color: #ffffff;
+        }
+
+        .top-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .action-btn {
+            background: #1e293b;
+            color: var(--text-main);
+            border: 1px solid var(--card-border);
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .action-btn.primary {
+            background: var(--accent-blue);
+            border-color: var(--accent-blue);
+        }
+
+        .action-btn:hover {
+            filter: brightness(1.15);
+        }
+
+        .workspace-grid {
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 850px) {
+            .workspace-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .card-title {
+            font-size: 0.85rem;
+            font-weight: 700;
+            letter-spacing: 0.8px;
+            color: var(--text-sub);
+            text-transform: uppercase;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .mode-buttons {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .control-btn {
+            border: 1px solid transparent;
+            border-radius: 8px;
+            padding: 16px 8px;
+            color: white;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-align: center;
+            min-height: 100px;
+            transition: all 0.2s ease;
+            opacity: 0.8;
+        }
+
+        .btn-chinese { background: var(--btn-pink); }
+        .btn-english { background: var(--btn-blue); }
+
+        .control-btn:hover { opacity: 1; }
+        .control-btn.active {
+            opacity: 1;
+            box-shadow: 0 0 15px rgba(255, 255, 255, 0.4);
+            border: 2px solid #ffffff;
+            transform: scale(1.02);
+        }
+
+        textarea {
+            width: 100%;
+            height: 220px;
+            background: #090d16;
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            color: var(--text-main);
+            padding: 12px;
+            resize: vertical;
+            outline: none;
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        textarea:focus { border-color: var(--accent-blue); }
+
+        .full-width-btn {
+            width: 100%;
+            background: var(--accent-blue);
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .full-width-btn:hover { filter: brightness(1.15); }
+
+        .status-container {
+            background: #090d16;
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: var(--accent-cyan);
+        }
+
+        .indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background-color: #64748b;
+            flex-shrink: 0;
+        }
+
+        .indicator.active {
+            background-color: #10b981;
+            box-shadow: 0 0 10px #10b981;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.3; }
+            100% { opacity: 1; }
+        }
+
+        .audio-meter-container,
+        .panel {
+            background: #090d16;
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 10px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .meter-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .meter-label {
+            font-size: 0.75rem;
+            color: var(--text-sub);
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .lang-badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: var(--green-target);
+            letter-spacing: 0.4px;
+        }
+
+        .lang-badge.off { color: var(--text-sub); }
+        .lang-badge.warn { color: #fbbf24; }
+
+        canvas#audioVisualizer {
+            width: 100%;
+            height: 24px;
+            background: #111827;
+            border-radius: 4px;
+            display: block;
+        }
+
+        input[type=range] { width: 100%; accent-color: var(--accent-blue); cursor: pointer; }
+
+        .select {
+            width: 100%;
+            background: #0d1322;
+            border: 1px solid var(--card-border);
+            border-radius: 6px;
+            color: var(--text-main);
+            padding: 8px 10px;
+            font-size: 0.78rem;
+            outline: none;
+        }
+
+        .select:focus { border-color: var(--accent-blue); }
+
+        .diag {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            font-size: 0.7rem;
+            font-family: SFMono-Regular, Consolas, Menlo, monospace;
+            word-break: break-word;
+        }
+
+        .diag .ok { color: var(--green-target); }
+        .diag .bad { color: #f87171; }
+
+        .toggle-row {
+            background: #090d16;
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.85rem;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 44px;
+            height: 24px;
+        }
+
+        .switch input { opacity: 0; width: 0; height: 0; }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #334155;
+            transition: .3s;
+            border-radius: 24px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .3s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider { background-color: var(--accent-blue); }
+        input:checked + .slider:before { transform: translateX(20px); }
+
+        .translation-display {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr;
+            gap: 16px;
+        }
+
+        @media (max-width: 600px) {
+            .translation-display { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 8px; }
+            .display-box { min-width: 0; padding: 10px; }
+            .mode-buttons { grid-template-columns: 1fr; }
+        }
+
+        .display-box {
+            background: #090d16;
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            min-height: 400px;
+            max-height: 500px;
+        }
+
+        .box-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.85rem;
+            color: var(--accent-cyan);
+            font-weight: 600;
+        }
+
+        .box-actions { display: flex; gap: 8px; }
+
+        .icon-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-sub);
+            cursor: pointer;
+            padding: 4px;
+            display: flex;
+            align-items: center;
+        }
+
+        .icon-btn:hover { color: var(--text-main); }
+
+        .box-content {
+            font-size: 0.95rem;
+            line-height: 1.6;
+            color: var(--text-main);
+            white-space: pre-wrap;
+            word-break: break-word;
+            overflow-y: auto;
+            flex: 1;
+            max-height: 420px;
+            padding-right: 8px;
+            font-family: SFMono-Regular, Consolas, "Liberation Mono", Menlo, "Noto Sans SC", "Microsoft YaHei", monospace;
+            scrollbar-width: thin;
+            scrollbar-color: var(--scrollbar-thumb) #0d1322;
+        }
+
+        .box-content::-webkit-scrollbar { width: 6px; }
+        .box-content::-webkit-scrollbar-track { background: #0d1322; border-radius: 4px; }
+        .box-content::-webkit-scrollbar-thumb { background: var(--scrollbar-thumb); border-radius: 4px; }
+        .box-content::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-thumb-hover); }
+
+        .translation-entry {
+            margin-bottom: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .translation-entry.live .target-line,
+        .translation-entry.live .source-line { opacity: 0.85; font-style: italic; }
+        .translation-entry.live .detection-tag { color: var(--accent-cyan); }
+
+        .detection-tag { color: var(--orange-tag); font-size: 0.84rem; font-weight: 600; }
+        .source-line { color: var(--source-grey); font-size: 0.95rem; }
+        .target-line { color: var(--green-target); font-size: 1rem; font-weight: 500; }
+        .interim-text { color: #38bdf8; font-style: italic; }
+        .input-line { margin-bottom: 8px; }
+        .progress-text { font-size: 0.75rem; color: var(--text-sub); text-align: center; min-height: 15px; }
+        .limit-info { font-size: 0.72rem; color: #64748b; line-height: 1.4; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <div class="tab-group">
+            <button id="tabSpeech" class="tab-btn active">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/>
+                    <path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/>
+                </svg>
+                <span id="labelTabSpeech">Speech-Based</span>
+            </button>
+            <button id="tabText" class="tab-btn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/>
+                </svg>
+                <span id="labelTabText">Text</span>
+            </button>
+        </div>
+
+        <div class="top-actions">
+            <button id="translateUiBtn" class="action-btn primary">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12.87 15.07l-2.54-2.51.03-.03c1.74-1.94 2.98-4.17 3.71-6.53H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z"/>
+                </svg>
+                <span id="labelTranslateUi">Translate UI</span>
+            </button>
+            <button id="clearAllBtn" class="action-btn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
+                </svg>
+                <span id="labelClearAll">Clear All</span>
+            </button>
+        </div>
+    </header>
+
+    <div class="workspace-grid">
+        <div class="card">
+            <div class="card-title">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/>
+                    <path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/>
+                </svg>
+                <span id="labelVoiceControls">Voice Input Controls</span>
+            </div>
+
+            <div id="speechControls" class="mode-buttons">
+                <button id="listenZhBtn" class="control-btn btn-chinese">Listen Chinese</button>
+                <button id="listenEnBtn" class="control-btn btn-english">Listen English</button>
+            </div>
+
+            <div id="textControls" style="display:none;">
+                <textarea id="inputText" placeholder="Type or paste ANY length of text here..."></textarea>
+                <button id="translateManualBtn" class="full-width-btn" style="margin-top:12px;">Translate Text</button>
+                <div class="progress-text" id="translationProgress"></div>
+                <div class="limit-info">Long text is automatically divided into smaller translation requests and combined into one result.</div>
+            </div>
+
+            <div class="panel">
+                <div class="meter-head">
+                    <span class="meter-label" id="labelMic">Microphone</span>
+                    <span id="micState" class="lang-badge off">NOT CHECKED</span>
+                </div>
+                <select id="micSelect" class="select">
+                    <option value="">Default microphone</option>
+                </select>
+                <button id="micTestBtn" class="full-width-btn">Enable / Test Microphone</button>
+                <div class="meter-head" style="margin-top:4px;">
+                    <span class="meter-label" id="labelProfile">Capture Clarity</span>
+                    <span id="profileBadge" class="lang-badge">SHARP</span>
+                </div>
+                <select id="captureProfile" class="select">
+                    <option value="sharp">Sharp voice - HPF + presence boost + compressor</option>
+                    <option value="balanced">Balanced - light filtering, browser AGC on</option>
+                    <option value="raw">Raw - no filtering at all</option>
+                </select>
+                <div class="meter-head" style="margin-top:4px;">
+                    <span class="meter-label" id="labelSharpness">Voice Sharpness</span>
+                    <span id="sharpValue" class="lang-badge">8</span>
+                </div>
+                <input type="range" id="sharpSlider" min="0" max="10" step="1" value="8">
+                <div class="limit-info" id="profileInfo">Sharp profile: 95 Hz rumble cut, presence peaks at 2.6 kHz and 4.2 kHz for consonants, 7 kHz air shelf, compressor + limiter, auto level, 128 kbps Opus.</div>
+            </div>
+
+            <div class="audio-meter-container">
+                <div class="meter-head">
+                    <span class="meter-label" id="labelAudioLevel">Audio Signal Level</span>
+                    <span id="langBadge" class="lang-badge off">OFF</span>
+                </div>
+                <canvas id="audioVisualizer"></canvas>
+                <div id="levelReadout" class="limit-info">RMS -inf dBFS / peak -inf dBFS</div>
+            </div>
+
+            <div class="audio-meter-container">
+                <div class="meter-head">
+                    <span class="meter-label" id="labelSensitivity">Mic Sensitivity</span>
+                    <span id="sensValue" class="lang-badge">8</span>
+                </div>
+                <input type="range" id="sensSlider" min="1" max="10" step="1" value="8">
+            </div>
+
+            <div class="audio-meter-container">
+                <div class="meter-head">
+                    <span class="meter-label" id="labelFlushDelay">Live Translate Delay</span>
+                    <span id="flushValue" class="lang-badge">400ms</span>
+                </div>
+                <input type="range" id="flushSlider" min="150" max="1200" step="50" value="400">
+            </div>
+
+            <div class="status-container">
+                <div id="statusIndicator" class="indicator"></div>
+                <span id="statusText">READY &amp; AWAITING INPUT</span>
+            </div>
+
+            <div class="limit-info">Recognised words are written to Real-Time Input the moment they arrive - there is no buffering delay for Chinese. The delay slider only controls how fast the live translation preview refreshes.</div>
+
+            <div class="panel">
+                <div class="meter-head">
+                    <span class="meter-label" id="labelCapture">Captured Voice</span>
+                    <span id="captureBadge" class="lang-badge off">IDLE</span>
+                </div>
+                <div id="captureInfo" class="limit-info">No audio captured yet. Start listening - every segment of real microphone audio is kept here.</div>
+                <audio id="capturePlayer" controls style="width:100%; display:none;"></audio>
+                <button id="downloadCaptureBtn" class="full-width-btn" style="display:none;">Download Last Capture</button>
+            </div>
+
+            <div class="panel">
+                <div class="meter-head">
+                    <span class="meter-label" id="labelDiag">Diagnostics</span>
+                </div>
+                <div id="diagList" class="diag"></div>
+            </div>
+
+            <div class="toggle-row">
+                <span id="labelAutoRead">Auto-read translation aloud</span>
+                <label class="switch">
+                    <input type="checkbox" id="autoSpeakCheckbox">
+                    <span class="slider"></span>
+                </label>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12.87 15.07l-2.54-2.51.03-.03c1.74-1.94 2.98-4.17 3.71-6.53H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z"/>
+                </svg>
+                <span id="labelOutputTitle">Translation Output</span>
+            </div>
+
+            <div class="translation-display">
+                <div class="display-box">
+                    <div class="box-header">
+                        <span id="sourceTitle">Real-Time Input</span>
+                        <div class="box-actions">
+                            <button id="copySourceBtn" class="icon-btn" title="Copy">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="sourceText" class="box-content"></div>
+                </div>
+
+                <div class="display-box">
+                    <div class="box-header">
+                        <span id="targetTitle">Detected Log</span>
+                        <div class="box-actions">
+                            <button id="copyTargetBtn" class="icon-btn" title="Copy">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="targetLog" class="box-content"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+"use strict";
+
+/* =====================================================================
+   CONFIGURATION
+   ===================================================================== */
+const CONFIG = {
+    LANG_EN: "en-US",
+    LANG_ZH: "zh-CN",
+
+    /* recognition session lifecycle.
+       Chrome ends a zh-CN session after almost every utterance, so the gap
+       between sessions is heard as "my Chinese is not captured quickly".
+       Keep the restart gap short and cap the back-off. */
+    RESTART_DELAY_MS: 50,
+    RESTART_MAX_DELAY_MS: 200,
+    RESTART_BACKOFF_STEP_MS: 15,
+    NETWORK_FAILURE_LIMIT: 3,
+
+    /* live (interim) translation preview */
+    LIVE_TRANSLATE_DEBOUNCE_MS: 400,
+    LIVE_MIN_CHARS: 1,
+    LIVE_MIN_CHARS_ZH: 2,              // one Han character has no stable translation
+    LIVE_MIN_INTERVAL_MS: 350,         // never hammer the providers with interim chatter
+
+    /* real-time input panel.
+       MAX_INPUT_LINES bounds the transcript so a long session cannot grow the
+       DOM forever (oldest lines are dropped from the bottom).
+       INPUT_PIN_SLOP_PX is the scroll tolerance for "the reader is at the top
+       of the transcript" - inside that tolerance the panel is re-pinned to the
+       newest words, outside it the reader's own scroll position is respected. */
+    MAX_INPUT_LINES: 300,
+    INPUT_PIN_SLOP_PX: 24,
+
+    /* audio capture */
+    SEGMENT_MS: 8000,                  // hard maximum segment length (VAD cuts earlier)
+    SEGMENT_MIN_BYTES: 2048,
+    SEGMENT_TIMESLICE_MS: 250,
+
+    /* voice activity segmentation - cuts segments on silence instead of on a blind timer.
+       Shorter silence gap + shorter minimum length means the recogniser gets the
+       phrase sooner, which is what makes captured speech feel immediate. */
+    VAD_TICK_MS: 150,
+    VAD_SPEECH_LEVEL: 0.016,
+    VAD_SILENCE_MS: 520,
+    VAD_MIN_SEGMENT_MS: 800,
+
+    /* auto level: feed-forward AGC applied after the limiter */
+    AGC_TARGET_RMS: 0.125,             // hold speech at about -18 dBFS RMS
+    AGC_SPEECH_GATE: 0.006,            // do not amplify room noise
+    AGC_MIN: 0.5,
+    AGC_MAX: 10,
+    AGC_ATTACK_MS: 120,
+    AGC_RELEASE_MS: 900,
+    AGC_MAX_GAIN: 12,
+
+    /* metering */
+    CLIP_LEVEL: 0.985,
+    READOUT_INTERVAL_MS: 120,
+
+    /* translation engine */
+    TRANSLATION_CHUNK_SIZE: 400,
+    FETCH_TIMEOUT_MS: 6000,
+    MAX_CACHE_ENTRIES: 500,
+    PROVIDER_PRIORITY_MS: 1200,        // head start for the preferred provider before the fallback wins
+
+    /* duplicate commit protection */
+    DUPLICATE_WINDOW_MS: 700,
+
+    /* stall recovery */
+    STALL_CHECK_MS: 1500,
+    STALL_RESULT_TIMEOUT_MS: 5000,
+    STALL_MIN_LEVEL: 0.035,
+    STALL_SPEECH_WINDOW_MS: 3000,      // only a session fed with real speech can be stalled
+
+    /* speech synthesis watchdog */
+    TTS_WATCHDOG_BASE_MS: 6000,
+    TTS_WATCHDOG_PER_CHAR_MS: 120,
+    TTS_WATCHDOG_MAX_MS: 30000
+};
+
+const ZH_TEST = /[\u3400-\u4dbf\u4e00-\u9fff]/;
+const PUNCT_STRIP = /[\s.,!?;:'"()[\]{}，。！？；：、“”‘’（）【】《》…—-]/g;
+const nowMs = () => performance.now();
+
+/* =====================================================================
+   CAPTURE CLARITY PROFILES
+   The microphone is recorded through a small DSP chain instead of being
+   handed to MediaRecorder untouched. Consonants (2-4 kHz) carry most of the
+   information a speech recogniser needs, so the presence band is lifted,
+   rumble below ~90 Hz is removed and a compressor + limiter keep the level
+   even without the browser's pumping AGC.
+   ===================================================================== */
+const CAPTURE_PROFILES = {
+    sharp: {
+        key: "sharp",
+        label: "SHARP",
+        bitrate: 128000,
+        highpassHz: 95,
+        highpassQ: 0.707,
+        presenceHz: 2600,
+        presenceDb: 4.5,
+        presenceQ: 1.2,
+        presence2Hz: 4200,
+        presence2Db: 3.5,
+        presence2Q: 1.8,
+        airHz: 7000,
+        airDb: 3.5,
+        compThresholdDb: -26,
+        compKneeDb: 6,
+        compRatio: 4,
+        compAttack: 0.003,
+        compRelease: 0.25,
+        limiterDb: -1.5,
+        gainMin: 1.0,
+        gainStep: 0.2,
+        agcEnabled: true,
+        noiseSuppression: false,
+        autoGainControl: false,
+        echoCancellation: "auto",
+        description: "95 Hz rumble cut, two presence peaks (2.6 kHz +4.5 dB and 4.2 kHz +3.5 dB) that carry "
+            + "consonants, 7 kHz air shelf, compressor + limiter, auto level, 128 kbps Opus"
+    },
+    balanced: {
+        key: "balanced",
+        label: "BALANCED",
+        bitrate: 96000,
+        highpassHz: 80,
+        highpassQ: 0.707,
+        presenceHz: 2500,
+        presenceDb: 2,
+        presenceQ: 1.0,
+        presence2Hz: 4000,
+        presence2Db: 1.5,
+        presence2Q: 1.5,
+        airHz: 6500,
+        airDb: 1,
+        compThresholdDb: -22,
+        compKneeDb: 10,
+        compRatio: 3,
+        compAttack: 0.005,
+        compRelease: 0.3,
+        limiterDb: -1.5,
+        gainMin: 1.0,
+        gainStep: 0.18,
+        agcEnabled: true,
+        noiseSuppression: true,
+        autoGainControl: true,
+        echoCancellation: true,
+        description: "80 Hz rumble cut, light presence lift, soft compression, browser noise suppression and AGC on, 96 kbps Opus"
+    },
+    raw: {
+        key: "raw",
+        label: "RAW",
+        bitrate: 128000,
+        highpassHz: 0,
+        highpassQ: 0.707,
+        presenceHz: 0,
+        presenceDb: 0,
+        presenceQ: 1,
+        presence2Hz: 0,
+        presence2Db: 0,
+        presence2Q: 1,
+        airHz: 0,
+        airDb: 0,
+        compThresholdDb: 0,
+        compKneeDb: 0,
+        compRatio: 1,
+        compAttack: 0,
+        compRelease: 0,
+        limiterDb: 0,
+        gainMin: 1,
+        gainStep: 0,
+        agcEnabled: false,
+        noiseSuppression: false,
+        autoGainControl: true,
+        echoCancellation: "auto",
+        description: "no filtering - the microphone track is recorded exactly as the browser delivers it"
+    }
+};
+
+let captureProfileKey = "sharp";
+const activeProfile = () => CAPTURE_PROFILES[captureProfileKey] || CAPTURE_PROFILES.sharp;
+
+
+/* =====================================================================
+   TEXT HELPERS - pure functions, no DOM parsing of remote content
+   ===================================================================== */
+function normalizeText(t) {
+    let s = String(t == null ? "" : t).replace(/\s+/g, " ").trim();
+    s = s.replace(/([\u3400-\u4dbf\u4e00-\u9fff])\s+(?=[\u3400-\u4dbf\u4e00-\u9fff])/g, "$1");
+    return s;
+}
+
+function compactKey(t) {
+    return normalizeText(t).replace(PUNCT_STRIP, "").toLowerCase();
+}
+
+const NAMED_ENTITIES = {
+    amp: "&", lt: "<", gt: ">", quot: "\"", apos: "'", nbsp: " ",
+    hellip: "…", mdash: "—", ndash: "–", laquo: "«", raquo: "»"
+};
+
+/* Decodes the HTML entities translation services return (&#39; &quot; ...)
+   without pushing remote markup into the DOM. */
+function decodeHTMLEntities(text) {
+    if (!text) return "";
+    return String(text).replace(/&(#x?[0-9a-fA-F]+|[a-zA-Z]+);/g, (match, code) => {
+        if (code.charAt(0) === "#") {
+            const isHex = code.charAt(1) === "x" || code.charAt(1) === "X";
+            const value = parseInt(isHex ? code.slice(2) : code.slice(1), isHex ? 16 : 10);
+            if (!Number.isFinite(value) || value < 1 || value > 0x10ffff) return match;
+            if (value >= 0xd800 && value <= 0xdfff) return match;
+            try { return String.fromCodePoint(value); } catch (e) { return match; }
+        }
+        const named = NAMED_ENTITIES[code.toLowerCase()];
+        return named === undefined ? match : named;
+    });
+}
+
+function normalizeLangCode(code) {
+    const c = String(code || "").toLowerCase();
+    if (c.indexOf("zh") === 0) return "zh-CN";
+    if (c.indexOf("en") === 0) return "en-US";
+    return code;
+}
+
+function splitTextIntoChunks(text, maxLength = CONFIG.TRANSLATION_CHUNK_SIZE) {
+    if (!text) return [];
+    let remaining = String(text);
+    if (remaining.length <= maxLength) return [remaining];
+
+    const chunks = [];
+    while (remaining.length > maxLength) {
+        let splitPosition = -1;
+
+        const newlinePosition = remaining.lastIndexOf("\n", maxLength);
+        if (newlinePosition > maxLength * 0.5) splitPosition = newlinePosition;
+
+        if (splitPosition === -1) {
+            const sentenceEndings = [". ", "! ", "? ", "。", "！", "？", "; ", "；"];
+            for (let i = 0; i < sentenceEndings.length; i++) {
+                const ending = sentenceEndings[i];
+                const pos = remaining.lastIndexOf(ending, maxLength);
+                if (pos > maxLength * 0.5 && pos + ending.length > splitPosition) {
+                    splitPosition = pos + ending.length;
+                }
+            }
+        }
+
+        if (splitPosition === -1) {
+            const spacePos = remaining.lastIndexOf(" ", maxLength);
+            if (spacePos > maxLength * 0.5) splitPosition = spacePos;
+        }
+
+        if (splitPosition === -1) splitPosition = maxLength;
+
+        const chunk = remaining.slice(0, splitPosition).trim();
+        if (chunk) chunks.push(chunk);
+        remaining = remaining.slice(splitPosition).trim();
+    }
+
+    if (remaining.trim()) chunks.push(remaining.trim());
+    return chunks;
+}
+
+/* =====================================================================
+   DOM ELEMENTS
+   ===================================================================== */
+const $ = (id) => document.getElementById(id);
+
+const tabSpeech = $("tabSpeech");
+const tabText = $("tabText");
+const speechControls = $("speechControls");
+const textControls = $("textControls");
+const listenZhBtn = $("listenZhBtn");
+const listenEnBtn = $("listenEnBtn");
+const sourceText = $("sourceText");
+const targetLog = $("targetLog");
+const inputText = $("inputText");
+const autoSpeakCheckbox = $("autoSpeakCheckbox");
+const statusIndicator = $("statusIndicator");
+const statusText = $("statusText");
+const translateUiBtn = $("translateUiBtn");
+const translationProgress = $("translationProgress");
+const visualizerCanvas = $("audioVisualizer");
+const canvasCtx = visualizerCanvas.getContext("2d");
+const langBadge = $("langBadge");
+const sensSlider = $("sensSlider");
+const flushSlider = $("flushSlider");
+
+const micSelect = $("micSelect");
+const micTestBtn = $("micTestBtn");
+const micState = $("micState");
+const capturePlayer = $("capturePlayer");
+const captureInfo = $("captureInfo");
+const captureBadge = $("captureBadge");
+const downloadCaptureBtn = $("downloadCaptureBtn");
+const diagList = $("diagList");
+const captureProfile = $("captureProfile");
+const profileBadge = $("profileBadge");
+const profileInfo = $("profileInfo");
+const sharpSlider = $("sharpSlider");
+const sharpValue = $("sharpValue");
+const sensValueEl = $("sensValue");
+const levelReadout = $("levelReadout");
+
+function setStatus(text) {
+    statusText.textContent = text;
+}
+
+/* =====================================================================
+   LISTEN STATE
+   ===================================================================== */
+let currentListenMode = null;            // "zh" | "en" | null
+let activeLang = CONFIG.LANG_ZH;
+let lastListenLangCode = "zh";           // survives a stop, so a flushed segment keeps its language
+let isIntentionalStop = false;
+
+const langLabel = (code) => (code === "zh" ? "Chinese" : "English");
+
+function pickDirection() {
+    return currentListenMode === "zh" ? { src: "zh", tgt: "en" } : { src: "en", tgt: "zh" };
+}
+
+/* =====================================================================
+   MICROPHONE ACQUISITION (real audio, not just a meter)
+   ===================================================================== */
+let micStream = null;
+let micDeviceId = "";
+let micReady = false;
+let micSettings = null;              // constraints the browser actually applied
+let audioCtx = null;
+let analyser = null;                 // post-gain analyser: meter, VAD, visualizer
+let freqBuf = null;
+let timeBuf = null;
+let agcAnalyser = null;              // pre-gain analyser: auto-level measurement
+let agcTimeBuf = null;
+let agcGain = 1;                     // smoothed auto-level multiplier
+let agcFrameAt = 0;
+let presenceFilter = null;
+let presence2Filter = null;
+let airFilter = null;
+let userGainNode = null;             // makeup gain, AFTER the limiter
+let lastGainTotal = 1;
+let captureDestination = null;       // MediaStreamAudioDestinationNode
+let captureStream = null;            // processed stream that the recorder captures
+let animFrameId = null;
+let micLevel = 0;
+let micPeak = 0;
+let lastReadoutAt = 0;
+
+function dbfs(value) {
+    if (!(value > 0.00005)) return "-inf";
+    return (20 * Math.log10(value)).toFixed(1);
+}
+
+function activeMicTrack() {
+    if (!micStream || !micStream.getAudioTracks) return null;
+    const tracks = micStream.getAudioTracks();
+    return tracks && tracks.length ? tracks[0] : null;
+}
+
+/* Microphone constraints for the active clarity profile. */
+function profileConstraints() {
+    const p = activeProfile();
+    const echo = p.echoCancellation === "auto" ? Boolean(autoSpeakCheckbox.checked) : Boolean(p.echoCancellation);
+    return {
+        echoCancellation: echo,
+        noiseSuppression: Boolean(p.noiseSuppression),
+        autoGainControl: Boolean(p.autoGainControl),
+        channelCount: 1,
+        sampleRate: { ideal: 48000 }
+    };
+}
+
+function micStreamEnded() {
+    if (!micStream) return true;
+    const tracks = micStream.getAudioTracks ? micStream.getAudioTracks() : [];
+    if (!tracks.length) return true;
+    return tracks.every(track => track.readyState === "ended");
+}
+
+function setAudioParam(param, value, tau = 0.05) {
+    if (!param) return;
+    try {
+        if (audioCtx && typeof param.setTargetAtTime === "function") {
+            param.setTargetAtTime(value, audioCtx.currentTime, tau);
+            return;
+        }
+    } catch (e) { /* fall through to a hard set */ }
+    try { param.value = value; } catch (e) { /* ignore */ }
+}
+
+/* Sharpness slider (0-10, 8 = nominal 1.0) scales the presence and air lift. */
+function sharpnessScale() {
+    const raw = Number(sharpSlider.value);
+    if (!Number.isFinite(raw)) return 1;
+    return Math.max(0, Math.min(10, raw)) / 8;
+}
+
+function applyEq() {
+    const p = activeProfile();
+    const scale = sharpnessScale();
+    setAudioParam(presenceFilter && presenceFilter.gain, p.presenceDb * scale);
+    setAudioParam(presence2Filter && presence2Filter.gain, p.presence2Db * scale);
+    setAudioParam(airFilter && airFilter.gain, p.airDb * scale);
+    if (sharpValue) sharpValue.textContent = String(sharpSlider.value);
+}
+
+/* Total recording gain = sensitivity slider x auto level, clamped so the
+   limiter can always hold the ceiling. */
+function applyGainNodes() {
+    const level = Number(sensSlider.value);
+    if (sensValueEl) sensValueEl.textContent = String(level);
+    const p = activeProfile();
+    const user = p.gainMin + Math.max(0, level - 1) * p.gainStep;
+    const total = Math.min(CONFIG.AGC_MAX_GAIN, Math.max(0.1, user * (p.agcEnabled ? agcGain : 1)));
+    lastGainTotal = total;
+    if (userGainNode) setAudioParam(userGainNode.gain, total);
+}
+
+function applySensitivity() {
+    applyGainNodes();
+}
+
+/* Feed-forward auto level. The measurement tap sits BEFORE the makeup gain, so
+   lifting the gain cannot feed back into the measurement and the loop cannot
+   oscillate. Speech then sits at about -18 dBFS RMS, which is the level speech
+   recognisers are tuned for. */
+function updateAutoLevel(now) {
+    const p = activeProfile();
+    if (!p.agcEnabled || !agcAnalyser || !agcTimeBuf || !userGainNode) return;
+    if (!currentListenMode || isIntentionalStop) return;
+
+    agcAnalyser.getByteTimeDomainData(agcTimeBuf);
+    let sumSq = 0;
+    for (let i = 0; i < agcTimeBuf.length; i++) {
+        const v = (agcTimeBuf[i] - 128) / 128;
+        sumSq += v * v;
+    }
+    const rms = Math.sqrt(sumSq / agcTimeBuf.length);
+    if (rms < CONFIG.AGC_SPEECH_GATE) return;          // never pump room noise up
+
+    const desired = Math.min(CONFIG.AGC_MAX, Math.max(CONFIG.AGC_MIN, CONFIG.AGC_TARGET_RMS / rms));
+    const dt = agcFrameAt ? Math.max(1, now - agcFrameAt) : 16;
+    agcFrameAt = now;
+
+    const tau = desired < agcGain ? CONFIG.AGC_ATTACK_MS : CONFIG.AGC_RELEASE_MS;
+    agcGain += (desired - agcGain) * (1 - Math.exp(-dt / tau));
+    applyGainNodes();
+}
+
+function refreshMicState() {
+    if (micReady) {
+        micState.className = "lang-badge";
+        micState.textContent = "OPEN";
+    } else if (!window.isSecureContext) {
+        micState.className = "lang-badge warn";
+        micState.textContent = "NEEDS HTTPS";
+    } else {
+        micState.className = "lang-badge off";
+        micState.textContent = "CLOSED";
+    }
+    renderDiagnostics();
+}
+
+function micErrorMessage(name) {
+    if (name === "insecure-context") return "MICROPHONE NEEDS HTTPS";
+    if (name === "NotAllowedError" || name === "SecurityError" || name === "PermissionDeniedError") {
+        return "MICROPHONE PERMISSION DENIED - ALLOW IT IN THE BROWSER";
+    }
+    if (name === "NotFoundError" || name === "DevicesNotFoundError") return "NO MICROPHONE FOUND";
+    if (name === "NotReadableError") return "MICROPHONE BUSY - CLOSE OTHER APPS USING IT";
+    if (name === "no-media-devices") return "getUserMedia NOT AVAILABLE IN THIS BROWSER";
+    return "MICROPHONE ERROR: " + String(name || "unknown").toUpperCase();
+}
+
+let lastMicErrorName = "";
+
+function showMicError(err) {
+    const name = err && err.name ? err.name : String(err || "unknown");
+    lastMicErrorName = name;
+    refreshMicState();
+    setStatus(micErrorMessage(name));
+    renderDiagnostics();
+}
+
+/* ---- clarity profile control. The selector used to be dead UI: nothing ever
+   copied its value into captureProfileKey, so "Sharp" was always active. ---- */
+function refreshProfileUi() {
+    const p = activeProfile();
+    if (profileBadge) {
+        profileBadge.className = "lang-badge";
+        profileBadge.textContent = p.label;
+    }
+    if (profileInfo) {
+        profileInfo.textContent = p.description
+            + (p.agcEnabled ? " Auto level holds speech near -18 dBFS RMS." : "");
+    }
+    if (captureProfile && captureProfile.value !== captureProfileKey) {
+        captureProfile.value = captureProfileKey;
+    }
+}
+
+/* Rebuilds the DSP chain and restarts the recorder so a new profile takes
+   effect immediately, without asking for microphone permission again. */
+async function reapplyCaptureChain() {
+    if (!micStream || !micReady) { refreshProfileUi(); return; }
+    await flushRecorder();                 // keeps the tail of the running segment
+    teardownAudioGraph();
+    if (!buildAudioGraph()) { showMicError("audio-graph"); return; }
+
+    /* The browser-side constraints (noise suppression / echo cancellation /
+       AGC) can only change on a track that is already open. */
+    const track = activeMicTrack();
+    if (track && typeof track.applyConstraints === "function") {
+        try { await track.applyConstraints(profileConstraints()); }
+        catch (e) { /* device refused the set - keep what it already applies */ }
+    }
+
+    refreshProfileUi();
+    if (currentListenMode && !isIntentionalStop) startSegmentedRecording();
+}
+
+async function listMicrophones() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+    let devices = [];
+    try { devices = await navigator.mediaDevices.enumerateDevices(); } catch (e) { return; }
+    const inputs = devices.filter(d => d.kind === "audioinput");
+    const previous = micSelect.value;
+
+    micSelect.textContent = "";
+    const def = document.createElement("option");
+    def.value = "";
+    def.textContent = "Default microphone";
+    micSelect.appendChild(def);
+
+    inputs.forEach((d, index) => {
+        const opt = document.createElement("option");
+        opt.value = d.deviceId || "";
+        opt.textContent = d.label || ("Microphone " + (index + 1));
+        micSelect.appendChild(opt);
+    });
+
+    if (previous && inputs.some(d => (d.deviceId || "") === previous)) micSelect.value = previous;
+}
+
+/* Builds the capture chain:
+   mic -> highpass -> presence peak -> air shelf -> makeup gain
+       -> compressor -> limiter -> analyser + MediaStreamDestination
+   The destination stream is what MediaRecorder records, so the captured file
+   is the processed (sharper) signal rather than the raw track. */
+function buildAudioGraph() {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx || !micStream) return false;
+    const profile = activeProfile();
+
+    try {
+        try {
+            audioCtx = new Ctx({ latencyHint: "interactive", sampleRate: 48000 });
+        } catch (e) {
+            audioCtx = new Ctx({ latencyHint: "interactive" });
+        }
+        if (audioCtx.state === "suspended") { try { audioCtx.resume(); } catch (e) {} }
+
+        const sourceNode = audioCtx.createMediaStreamSource(micStream);
+        let node = sourceNode;
+
+        presenceFilter = null;
+        presence2Filter = null;
+        airFilter = null;
+
+        if (profile.highpassHz > 0 && typeof audioCtx.createBiquadFilter === "function") {
+            const highPass = audioCtx.createBiquadFilter();
+            highPass.type = "highpass";
+            highPass.frequency.value = profile.highpassHz;
+            if (highPass.Q) highPass.Q.value = profile.highpassQ;
+            node.connect(highPass);
+            node = highPass;
+
+            /* Two staggered presence peaks: 2.6 kHz carries vowel definition,
+               4.2 kHz carries the consonant edges a recogniser relies on. */
+            presenceFilter = audioCtx.createBiquadFilter();
+            presenceFilter.type = "peaking";
+            presenceFilter.frequency.value = profile.presenceHz;
+            if (presenceFilter.Q) presenceFilter.Q.value = profile.presenceQ;
+            node.connect(presenceFilter);
+            node = presenceFilter;
+
+            presence2Filter = audioCtx.createBiquadFilter();
+            presence2Filter.type = "peaking";
+            presence2Filter.frequency.value = profile.presence2Hz;
+            if (presence2Filter.Q) presence2Filter.Q.value = profile.presence2Q;
+            node.connect(presence2Filter);
+            node = presence2Filter;
+
+            airFilter = audioCtx.createBiquadFilter();
+            airFilter.type = "highshelf";
+            airFilter.frequency.value = profile.airHz;
+            node.connect(airFilter);
+            node = airFilter;
+        }
+
+        if (profile.compRatio > 1 && typeof audioCtx.createDynamicsCompressor === "function") {
+            const comp = audioCtx.createDynamicsCompressor();
+            if (comp.threshold) comp.threshold.value = profile.compThresholdDb;
+            if (comp.knee) comp.knee.value = profile.compKneeDb;
+            if (comp.ratio) comp.ratio.value = profile.compRatio;
+            if (comp.attack) comp.attack.value = profile.compAttack;
+            if (comp.release) comp.release.value = profile.compRelease;
+            node.connect(comp);
+            node = comp;
+
+            const limiter = audioCtx.createDynamicsCompressor();
+            if (limiter.threshold) limiter.threshold.value = profile.limiterDb;
+            if (limiter.knee) limiter.knee.value = 0;
+            if (limiter.ratio) limiter.ratio.value = 20;
+            if (limiter.attack) limiter.attack.value = 0.001;
+            if (limiter.release) limiter.release.value = 0.05;
+            node.connect(limiter);
+            node = limiter;
+        }
+
+        /* The makeup gain sits AFTER the compressor/limiter (it used to be in
+           front of them, which made the compressor threshold depend on the
+           slider). Now the compressor sees the microphone's true level and the
+           auto-level stage can lift quiet speech without touching the ceiling. */
+        const preGainNode = node;
+
+        userGainNode = audioCtx.createGain();
+        userGainNode.gain.value = profile.gainMin;
+        node.connect(userGainNode);
+        node = userGainNode;
+
+        /* Post-gain analyser: drives the meter, the VAD and the visualizer. */
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 1024;
+        analyser.smoothingTimeConstant = 0.3;
+        node.connect(analyser);
+
+        /* Pre-gain analyser: feeds the auto-level loop. Tapping here keeps the
+           loop feed-forward, so it is unconditionally stable. */
+        agcAnalyser = audioCtx.createAnalyser();
+        agcAnalyser.fftSize = 1024;
+        agcAnalyser.smoothingTimeConstant = 0.1;
+        preGainNode.connect(agcAnalyser);
+
+        if (typeof audioCtx.createMediaStreamDestination === "function") {
+            captureDestination = audioCtx.createMediaStreamDestination();
+            node.connect(captureDestination);
+            captureStream = captureDestination.stream || null;
+        } else {
+            captureDestination = null;
+            captureStream = null;
+        }
+
+        freqBuf = new Uint8Array(analyser.frequencyBinCount);
+        timeBuf = new Uint8Array(analyser.fftSize);
+        agcTimeBuf = new Uint8Array(agcAnalyser.fftSize);
+        agcGain = 1;
+        agcFrameAt = 0;
+
+        applyEq();
+        applyGainNodes();
+        drawVisualizer();
+        return true;
+    } catch (e) {
+        console.warn("Audio graph error:", e);
+        return false;
+    }
+}
+
+/* Tears the graph down but keeps the microphone stream open, so the clarity
+   profile can be re-applied without asking for permission again. */
+function teardownAudioGraph() {
+    if (animFrameId) { cancelAnimationFrame(animFrameId); animFrameId = null; }
+    if (audioCtx) { try { audioCtx.close(); } catch (e) {} audioCtx = null; }
+    analyser = null;
+    freqBuf = null;
+    timeBuf = null;
+    presenceFilter = null;
+    presence2Filter = null;
+    airFilter = null;
+    userGainNode = null;
+    agcAnalyser = null;
+    agcTimeBuf = null;
+    agcGain = 1;
+    agcFrameAt = 0;
+    lastGainTotal = 1;
+    captureDestination = null;
+    captureStream = null;
+    micLevel = 0;
+    micPeak = 0;
+    lastReadoutAt = 0;
+    try { canvasCtx.clearRect(0, 0, visualizerCanvas.clientWidth, visualizerCanvas.clientHeight); } catch (e) {}
+    if (levelReadout) levelReadout.textContent = "RMS -inf dBFS / peak -inf dBFS";
+}
+
+function handleMicTrackEnded() {
+    micReady = false;
+    refreshMicState();
+    if (currentListenMode && !isIntentionalStop) {
+        setStatus("MICROPHONE DISCONNECTED");
+        stopListening();
+    }
+}
+
+async function openMicrophone(deviceId) {
+    if (window.isSecureContext !== true) {
+        showMicError("insecure-context");
+        return false;
+    }
+    if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) {
+        showMicError("no-media-devices");
+        return false;
+    }
+
+    const wanted = deviceId || "";
+    if (micStream && micReady && micDeviceId === wanted && !micStreamEnded()) {
+        if (audioCtx && audioCtx.state === "suspended") { try { await audioCtx.resume(); } catch (e) {} }
+        return true;
+    }
+
+    closeMicrophone();
+
+    const baseAudio = profileConstraints();
+
+    /* Try the exact device with the profile constraints, then relax in steps.
+       A refused permission is never retried - that would re-prompt. */
+    const candidates = [];
+    if (wanted) candidates.push({ audio: Object.assign({ deviceId: { exact: wanted } }, baseAudio) });
+    candidates.push({ audio: baseAudio });
+    candidates.push({ audio: true });
+
+    let stream = null;
+    let lastError = null;
+    for (let i = 0; i < candidates.length; i++) {
+        try {
+            stream = await navigator.mediaDevices.getUserMedia(candidates[i]);
+            lastError = null;
+            break;
+        } catch (err) {
+            lastError = err;
+            const name = err && err.name ? err.name : "";
+            const fatal = name === "NotAllowedError" || name === "SecurityError" ||
+                name === "PermissionDeniedError" || name === "NotReadableError" ||
+                name === "AbortError";
+            if (fatal) break;
+        }
+    }
+    if (!stream) {
+        showMicError(lastError || "unknown");
+        return false;
+    }
+
+    micStream = stream;
+    const track = stream.getAudioTracks()[0];
+    micSettings = (track && track.getSettings) ? track.getSettings() : null;
+    micDeviceId = wanted || (micSettings && micSettings.deviceId) || "";
+    stream.getAudioTracks().forEach(t => {
+        if (t.addEventListener) t.addEventListener("ended", handleMicTrackEnded);
+    });
+
+    if (!buildAudioGraph()) {
+        showMicError("audio-graph");
+        return false;
+    }
+
+    micReady = true;
+    lastMicErrorName = "";
+    refreshMicState();
+    await listMicrophones();
+    return true;
+}
+
+function closeMicrophone() {
+    teardownAudioGraph();
+    if (micStream) {
+        micStream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
+        micStream = null;
+    }
+    micReady = false;
+    micDeviceId = "";
+    micSettings = null;
+    refreshMicState();
+}
+
+function resizeCanvas() {
+    const dpr = window.devicePixelRatio || 1;
+    const w = visualizerCanvas.clientWidth || 300;
+    const h = visualizerCanvas.clientHeight || 24;
+    visualizerCanvas.width = Math.max(1, Math.floor(w * dpr));
+    visualizerCanvas.height = Math.max(1, Math.floor(h * dpr));
+    canvasCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener("resize", resizeCanvas);
+resizeCanvas();
+
+function drawVisualizer() {
+    if (animFrameId) cancelAnimationFrame(animFrameId);
+    const render = () => {
+        animFrameId = requestAnimationFrame(render);
+        if (!analyser || !freqBuf) return;
+
+        analyser.getByteFrequencyData(freqBuf);
+
+        if (timeBuf) {
+            analyser.getByteTimeDomainData(timeBuf);
+            let sumSq = 0;
+            let peak = 0;
+            for (let i = 0; i < timeBuf.length; i++) {
+                const v = (timeBuf[i] - 128) / 128;
+                sumSq += v * v;
+                const abs = v < 0 ? -v : v;
+                if (abs > peak) peak = abs;
+            }
+            micLevel = Math.sqrt(sumSq / timeBuf.length);
+            micPeak = peak;
+            if (micLevel >= CONFIG.VAD_SPEECH_LEVEL) lastSpeechAt = nowMs();
+        }
+
+        /* Voice activity segmentation. This call was missing entirely, so
+           segments were only ever cut by the 8 second timer; now a segment
+           ends ~0.5 s after the speaker stops. */
+        evaluateVad(micLevel);
+
+        const stamp = nowMs();
+        updateAutoLevel(stamp);
+
+        if (levelReadout && stamp - lastReadoutAt >= CONFIG.READOUT_INTERVAL_MS) {
+            lastReadoutAt = stamp;
+            const clipping = micPeak >= CONFIG.CLIP_LEVEL;
+            levelReadout.textContent = "RMS " + dbfs(micLevel) + " dBFS / peak " + dbfs(micPeak) + " dBFS"
+                + " / gain x" + lastGainTotal.toFixed(1)
+                + " / " + activeProfile().label + " " + sharpSlider.value
+                + (clipping ? " / CLIPPING - LOWER SENSITIVITY" : "");
+            if (segmentRecorder && segmentRecorder.state === "recording") {
+                captureBadge.className = clipping ? "lang-badge warn" : "lang-badge";
+                captureBadge.textContent = clipping ? "RECORDING (CLIP)" : "RECORDING";
+            }
+        }
+
+        const w = visualizerCanvas.clientWidth;
+        const h = visualizerCanvas.clientHeight;
+        canvasCtx.clearRect(0, 0, w, h);
+
+        const bars = 48, gap = 2;
+        const barW = Math.max(1, (w - gap * (bars - 1)) / bars);
+        const startBin = 1, endBin = Math.min(freqBuf.length, 60);
+        const step = (endBin - startBin) / bars;
+
+        canvasCtx.fillStyle = "#10b981";
+        for (let b = 0; b < bars; b++) {
+            const from = Math.floor(startBin + b * step);
+            const to = Math.max(from + 1, Math.floor(startBin + (b + 1) * step));
+            let peak = 0;
+            for (let i = from; i < to; i++) if (freqBuf[i] > peak) peak = freqBuf[i];
+            const barH = Math.max(2, (peak / 255) * h);
+            canvasCtx.fillRect(b * (barW + gap), h - barH, barW, barH);
+        }
+    };
+    render();
+}
+
+/* =====================================================================
+   AUDIO CAPTURE - rotating MediaRecorder segments
+   The page records the microphone for real, so voice is always captured
+   even when the browser speech service is unreachable.
+   ===================================================================== */
+let segmentRecorder = null;
+let segmentChunks = [];
+let segmentTimer = null;
+let segmentSeq = 0;
+let segmentStartedAt = 0;
+let lastSegmentMs = 0;
+let vadLastSpeechAt = 0;
+let vadHeardSpeech = false;
+let lastSpeechAt = 0;               // last frame whose level was above the speech threshold
+let lastCaptureBlob = null;
+let lastCaptureUrl = null;
+
+function recorderMime() {
+    if (typeof window.MediaRecorder !== "function") return "";
+    const candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"];
+    for (let i = 0; i < candidates.length; i++) {
+        try {
+            if (window.MediaRecorder.isTypeSupported && window.MediaRecorder.isTypeSupported(candidates[i])) {
+                return candidates[i];
+            }
+        } catch (e) { /* keep trying */ }
+    }
+    return "";
+}
+
+function pruneRecorder() {
+    clearTimeout(segmentTimer);
+    segmentTimer = null;
+    segmentSeq++;                       // invalidates the pending onstop handler
+    const rec = segmentRecorder;
+    segmentRecorder = null;
+    segmentChunks = [];
+    vadHeardSpeech = false;
+    if (rec) { try { if (rec.state !== "inactive") rec.stop(); } catch (e) {} }
+}
+
+/* Stops the current recorder and publishes whatever it captured, instead of
+   throwing the in-flight audio away. Returns a promise that always settles. */
+function flushRecorder() {
+    clearTimeout(segmentTimer);
+    segmentTimer = null;
+    const rec = segmentRecorder;
+    segmentRecorder = null;
+    vadHeardSpeech = false;
+
+    if (!rec) { segmentChunks = []; return Promise.resolve(); }
+
+    segmentSeq++;                       // ignore any stale queued handler
+
+    return new Promise((resolve) => {
+        let settled = false;
+        let guard = null;
+        const done = () => {
+            if (settled) return;
+            settled = true;
+            if (guard) clearTimeout(guard);
+            resolve();
+        };
+        guard = setTimeout(done, 300);   // a stopped recorder fires onstop well inside this
+
+        rec.onstop = () => {
+            const chunks = segmentChunks;
+            segmentChunks = [];
+            lastSegmentMs = Math.max(0, nowMs() - segmentStartedAt);
+            let blob = null;
+            try {
+                blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
+            } catch (e) {
+                blob = null;
+            }
+            if (blob && blob.size >= CONFIG.SEGMENT_MIN_BYTES) publishCapture(blob);
+            done();
+        };
+
+        try {
+            if (rec.state !== "inactive") rec.stop();
+            else if (rec.onstop) rec.onstop();
+            else done();
+        } catch (e) {
+            done();
+        }
+    });
+}
+
+function rotateSegment() {
+    const rec = segmentRecorder;
+    if (!rec) return;
+    try {
+        if (rec.state !== "inactive") rec.stop();   // onstop publishes and restarts
+    } catch (e) { /* the rotation timer will try again */ }
+}
+
+/* Voice activity segmentation: a segment ends when the speaker stops, so no
+   word is cut in half and no dead air is sent to the recogniser. */
+function evaluateVad(level) {
+    if (!currentListenMode || isIntentionalStop) return;
+    const rec = segmentRecorder;
+    if (!rec || rec.state === "inactive") return;
+
+    const t = nowMs();
+    if (level >= CONFIG.VAD_SPEECH_LEVEL) {
+        vadLastSpeechAt = t;
+        vadHeardSpeech = true;
+        return;
+    }
+    if (!vadHeardSpeech) return;
+    if (t - vadLastSpeechAt < CONFIG.VAD_SILENCE_MS) return;
+
+    vadHeardSpeech = false;
+    if (t - segmentStartedAt < CONFIG.VAD_MIN_SEGMENT_MS) return;
+    rotateSegment();
+}
+
+function startSegmentedRecording() {
+    if (!micStream || typeof window.MediaRecorder !== "function") {
+        captureBadge.className = "lang-badge warn";
+        captureBadge.textContent = "NO RECORDER";
+        return false;
+    }
+
+    pruneRecorder();
+
+    const profile = activeProfile();
+    const mime = recorderMime();
+
+    /* Record the processed chain when it exists, otherwise the raw track. */
+    const processed = captureStream && captureStream.getAudioTracks && captureStream.getAudioTracks().length;
+    const recordStream = processed ? captureStream : micStream;
+
+    let rec = null;
+    try {
+        rec = mime
+            ? new window.MediaRecorder(recordStream, {
+                mimeType: mime,
+                audioBitsPerSecond: profile.bitrate
+            })
+            : new window.MediaRecorder(recordStream);
+    } catch (e) {
+        try { rec = new window.MediaRecorder(recordStream); }
+        catch (e2) {
+            captureBadge.className = "lang-badge warn";
+            captureBadge.textContent = "RECORDER FAILED";
+            setStatus("AUDIO RECORDER UNAVAILABLE");
+            return false;
+        }
+    }
+
+    segmentRecorder = rec;
+    segmentChunks = [];
+    segmentStartedAt = nowMs();
+    vadLastSpeechAt = 0;
+    vadHeardSpeech = false;
+    const seq = ++segmentSeq;
+
+    rec.ondataavailable = (event) => {
+        if (event && event.data && event.data.size > 0) segmentChunks.push(event.data);
+    };
+
+    rec.onerror = () => {
+        captureBadge.className = "lang-badge warn";
+        captureBadge.textContent = "RECORD ERROR";
+    };
+
+    rec.onstop = () => {
+        if (seq !== segmentSeq) return;     // superseded: ignore
+        clearTimeout(segmentTimer);
+        segmentTimer = null;
+
+        const chunks = segmentChunks;
+        segmentChunks = [];
+        lastSegmentMs = Math.max(0, nowMs() - segmentStartedAt);
+
+        let blob;
+        try {
+            blob = new Blob(chunks, { type: rec.mimeType || mime || "audio/webm" });
+        } catch (e) {
+            blob = null;
+        }
+        if (blob && blob.size >= CONFIG.SEGMENT_MIN_BYTES) publishCapture(blob);
+
+        if (currentListenMode && !isIntentionalStop) startSegmentedRecording();
+    };
+
+    try {
+        rec.start(CONFIG.SEGMENT_TIMESLICE_MS);
+    } catch (e) {
+        try { rec.start(); }
+        catch (e2) {
+            captureBadge.className = "lang-badge warn";
+            captureBadge.textContent = "RECORDER FAILED";
+            return false;
+        }
+    }
+
+    captureBadge.className = "lang-badge";
+    captureBadge.textContent = "RECORDING";
+
+    segmentTimer = setTimeout(() => {
+        try { if (rec.state !== "inactive") rec.stop(); } catch (e) {}
+    }, CONFIG.SEGMENT_MS);
+
+    return true;
+}
+
+function publishCapture(blob) {
+    if (lastCaptureUrl) { try { URL.revokeObjectURL(lastCaptureUrl); } catch (e) {} }
+    lastCaptureBlob = blob;
+    lastCaptureUrl = URL.createObjectURL(blob);
+
+    capturePlayer.src = lastCaptureUrl;
+    capturePlayer.style.display = "block";
+    downloadCaptureBtn.style.display = "block";
+
+    const kb = Math.max(1, Math.round(blob.size / 1024));
+    const secs = lastSegmentMs > 0 ? (lastSegmentMs / 1000).toFixed(1) + "s" : "?";
+    const profile = activeProfile();
+    captureInfo.textContent = "Last segment: " + kb + " KB (" + (blob.type || "audio") + "), " + secs
+        + ", " + Math.round(profile.bitrate / 1000) + " kbps, " + profile.label
+        + " profile, peak " + dbfs(micPeak) + " dBFS";
+    captureBadge.className = "lang-badge";
+    captureBadge.textContent = "CAPTURED";
+}
+
+/* =====================================================================
+   TRANSLATION ENGINE - race between two providers, strict timeouts
+   ===================================================================== */
+const translationCache = new Map();
+
+function rememberTranslation(key, value) {
+    translationCache.set(key, value);
+    if (translationCache.size > CONFIG.MAX_CACHE_ENTRIES) {
+        translationCache.delete(translationCache.keys().next().value);
+    }
+}
+
+async function fetchJSON(url, outerSignal, timeoutMs = CONFIG.FETCH_TIMEOUT_MS) {
+    const ctrl = new AbortController();
+    const onAbort = () => ctrl.abort();
+    if (outerSignal) {
+        if (outerSignal.aborted) throw new DOMException("Aborted", "AbortError");
+        outerSignal.addEventListener("abort", onAbort, { once: true });
+    }
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+        const response = await fetch(url, {
+            signal: ctrl.signal,
+            credentials: "omit",
+            referrerPolicy: "no-referrer"
+        });
+        if (!response.ok) throw new Error("HTTP " + response.status);
+        return await response.json();
+    } finally {
+        clearTimeout(timer);
+        if (outerSignal) outerSignal.removeEventListener("abort", onAbort);
+    }
+}
+
+async function translateViaGoogle(text, src, tgt, signal) {
+    const url = "https://translate.googleapis.com/translate_a/single?client=gtx"
+        + "&sl=" + encodeURIComponent(src)
+        + "&tl=" + encodeURIComponent(tgt)
+        + "&dt=t&q=" + encodeURIComponent(text);
+    const data = await fetchJSON(url, signal);
+    if (data && Array.isArray(data[0])) {
+        const translation = data[0]
+            .map(item => (item && item[0]) || "")
+            .filter(Boolean)
+            .join("");
+        if (translation) return decodeHTMLEntities(translation);
+    }
+    throw new Error("Empty Google response");
+}
+
+async function translateViaMyMemory(text, src, tgt, signal) {
+    const url = "https://api.mymemory.translated.net/get?q=" + encodeURIComponent(text)
+        + "&langpair=" + encodeURIComponent(src + "|" + tgt);
+    const data = await fetchJSON(url, signal);
+    const status = data && data.responseStatus;
+    const t = data && data.responseData && data.responseData.translatedText;
+    if (t && (!status || Number(status) === 200) && !/^MYMEMORY WARNING/i.test(t)) {
+        return decodeHTMLEntities(t);
+    }
+    throw new Error("Empty MyMemory response");
+}
+
+/* ---- provider output validation -------------------------------------
+   Both providers can answer HTTP 200 with something that is not a
+   translation: MyMemory returns its own error sentence, and either provider
+   can hand the source text back unchanged. Those strings used to be rendered
+   as the translation AND cached, so the log kept showing wrong words for the
+   same phrase forever. */
+const PROVIDER_ERROR_PATTERNS = [
+    /^MYMEMORY WARNING/i,
+    /^PLEASE SELECT TWO DISTINCT LANGUAGES/i,
+    /^INVALID LANGUAGE PAIR/i,
+    /^QUERY LENGTH LIMIT EXCEEDED/i,
+    /^YOU USED ALL AVAILABLE FREE TRANSLATIONS/i,
+    /^NO QUERY SPECIFIED/i,
+    /^THE LANGUAGE PAIR/i,
+    /^SERVICE UNAVAILABLE/i
+];
+
+const HAS_LATIN = /[A-Za-z]/;
+const HAS_HAN = /[\u3400-\u4dbf\u4e00-\u9fff]/;
+const HAS_DIGIT = /[0-9]/;
+
+function isProviderErrorText(text) {
+    const t = String(text || "").trim();
+    if (!t) return true;
+    return PROVIDER_ERROR_PATTERNS.some(re => re.test(t));
+}
+
+/* A usable translation must be non-empty, must not be a provider error, must
+   not be a verbatim echo of the source, and must be written in the script the
+   target language actually uses. */
+function isUsableTranslation(source, candidate, tgtLang) {
+    const src = String(source || "").trim();
+    const out = String(candidate || "").trim();
+    if (!out) return false;
+    if (isProviderErrorText(out)) return false;
+    if (out === src) return false;
+
+    const tgt = normalizeLangCode(tgtLang);
+    if (tgt === "zh-CN" && HAS_LATIN.test(src) && !HAS_HAN.test(out)) return false;
+    if (tgt === "en-US" && HAS_HAN.test(src) && !HAS_LATIN.test(out) && !HAS_DIGIT.test(out)) return false;
+    return true;
+}
+
+/* Entities decoded, whitespace collapsed, and - for Chinese - the stray spaces
+   a provider puts between Han characters removed before display. */
+function finalizeTranslation(text) {
+    return normalizeText(decodeHTMLEntities(String(text == null ? "" : text)));
+}
+
+/* One provider attempt. Never rejects: it resolves null when the provider
+   failed, was cancelled, or answered with something unusable. */
+async function attemptProvider(provider, text, src, tgt, signal) {
+    try {
+        const candidate = await provider(text, src, tgt, signal);
+        if (!isUsableTranslation(text, candidate, tgt)) return null;
+        return finalizeTranslation(candidate);
+    } catch (err) {
+        return null;
+    }
+}
+
+/* Google is preferred: it returned the better translation in every sample,
+   while MyMemory is translation-memory quality ("How much would you give for
+   this?" for "这个多少钱"). The old Promise.any race gave the result to
+   whichever service answered first, so the weaker fallback regularly won,
+   its output was displayed and then cached. Google now gets a head start of
+   PROVIDER_PRIORITY_MS; if it has not answered by then (blocked network,
+   throttling) the fallback result is used so nobody waits seconds for text. */
+async function translateWithProviders(text, src, tgt, signal) {
+    if (signal && signal.aborted) return null;
+
+    const preferred = attemptProvider(translateViaGoogle, text, src, tgt, signal);
+    const fallback = attemptProvider(translateViaMyMemory, text, src, tgt, signal);
+
+    let graceTimer = null;
+    const grace = new Promise((resolve) => {
+        graceTimer = setTimeout(() => resolve(null), CONFIG.PROVIDER_PRIORITY_MS);
+    });
+
+    let preferredResult = null;
+    try {
+        preferredResult = await Promise.race([preferred, grace]);
+    } finally {
+        clearTimeout(graceTimer);
+    }
+    if (preferredResult) return preferredResult;
+
+    return await fallback;
+}
+
+/* Returns null on failure - never echoes the source text back as a result,
+   and never caches a failure. */
+async function translateSingleChunk(text, srcLang = "en", tgtLang = "zh", signal = null) {
+    const clean = String(text || "").trim();
+    if (!clean) return "";
+
+    const src = normalizeLangCode(srcLang);
+    const tgt = normalizeLangCode(tgtLang);
+    if (src === tgt) return clean;
+
+    const cacheKey = src + "|" + tgt + "|" + clean;
+    if (translationCache.has(cacheKey)) return translationCache.get(cacheKey);
+
+    const result = await translateWithProviders(clean, src, tgt, signal);
+    if (result) {
+        rememberTranslation(cacheKey, result);
+        return result;
+    }
+    return null;
+}
+
+/* Chinese is written without spaces between chunks; English keeps a space so
+   words that were split across chunks do not run together. */
+function joinTranslatedChunks(parts, tgtLang) {
+    const list = (parts || [])
+        .map(part => String(part == null ? "" : part).trim())
+        .filter(Boolean);
+    if (!list.length) return "";
+    const sep = normalizeLangCode(tgtLang) === "zh-CN" ? "" : " ";
+    return normalizeText(list.join(sep));
+}
+
+async function translateText(text, srcLang = "en", tgtLang = "zh", options = {}) {
+    const progressCallback = options.progressCallback || null;
+    const signal = options.signal || null;
+
+    if (!text || !text.trim()) return { translatedText: "" };
+
+    const chunks = splitTextIntoChunks(text, CONFIG.TRANSLATION_CHUNK_SIZE);
+    const translated = new Array(chunks.length).fill("");
+    let completed = 0;
+
+    const batchSize = 4;
+    for (let i = 0; i < chunks.length; i += batchSize) {
+        if (signal && signal.aborted) break;
+        const batch = chunks.slice(i, i + batchSize);
+        await Promise.all(batch.map(async (chunk, idx) => {
+            const res = await translateSingleChunk(chunk, srcLang, tgtLang, signal);
+            // Never echo the source text back as if it were a translation.
+            translated[i + idx] = res == null ? "" : res;
+            completed++;
+            if (progressCallback) progressCallback(completed, chunks.length);
+        }));
+    }
+
+    return { translatedText: joinTranslatedChunks(translated, tgtLang) };
+}
+
+/* =====================================================================
+   RENDERING - REAL-TIME INPUT COLUMN
+   Newest committed line on top, live (interim) line always visible.
+   ===================================================================== */
+let liveSourceEl = null;
+let liveSourceText = "";
+
+/* The panel is a top-anchored transcript: the words just spoken are always at
+   the top (live line first, committed lines newest-first below it).
+   The old code scrolled to sourceText.scrollHeight on every interim update,
+   which pinned the view to the BOTTOM of the box. As soon as the transcript
+   overflowed its max-height, each new hypothesis pushed the sentence being
+   spoken out of the visible area, so continuous speech looked like it was not
+   being displayed at all.
+   The panel is now pinned to the top only while the reader is already there;
+   if they scrolled down deliberately their position is left untouched. */
+function sourceScrollIsPinned() {
+    const top = Number(sourceText.scrollTop) || 0;
+    return !(top > CONFIG.INPUT_PIN_SLOP_PX);
+}
+
+function pinSourceScroll(pinned) {
+    if (pinned) sourceText.scrollTop = 0;
+}
+
+/* Drop the oldest lines from the bottom to bound the panel. The live line is
+   either the first child or not attached at all, so it is never a candidate. */
+function trimSourceLines() {
+    const max = Math.max(1, Number(CONFIG.MAX_INPUT_LINES) || 300);
+    const kids = sourceText.children;
+    if (!kids) return;
+    let guard = kids.length;
+    while (kids.length > max && guard-- > 0) {
+        const oldest = kids[kids.length - 1];
+        if (!oldest || oldest === liveSourceEl) break;
+        oldest.remove();
+    }
+}
+
+function renderLiveSource() {
+    const pinned = sourceScrollIsPinned();
+    if (!liveSourceText) {
+        if (liveSourceEl) { liveSourceEl.remove(); liveSourceEl = null; }
+        pinSourceScroll(pinned);
+        return;
+    }
+    if (!liveSourceEl || liveSourceEl.parentNode !== sourceText) {
+        liveSourceEl = document.createElement("div");
+        liveSourceEl.className = "interim-text input-line";
+        sourceText.insertBefore(liveSourceEl, sourceText.firstChild);
+    }
+    if (liveSourceEl.textContent !== liveSourceText) {
+        liveSourceEl.textContent = liveSourceText;
+    }
+    trimSourceLines();
+    pinSourceScroll(pinned);
+}
+
+function prependCommittedSource(text) {
+    if (!text) return;
+    const pinned = sourceScrollIsPinned();
+    const line = document.createElement("div");
+    line.className = "input-line";
+    line.textContent = text;
+    sourceText.insertBefore(line, sourceText.firstChild);
+    trimSourceLines();
+    pinSourceScroll(pinned);
+}
+
+/* =====================================================================
+   RENDERING - TRANSLATION LOG COLUMN
+   ===================================================================== */
+function createEntry(tagText, srcText, tgtText, extraClass = "") {
+    const entryDiv = document.createElement("div");
+    entryDiv.className = "translation-entry" + (extraClass ? " " + extraClass : "");
+
+    const tagDiv = document.createElement("div");
+    tagDiv.className = "detection-tag";
+    tagDiv.textContent = tagText;
+
+    const srcDiv = document.createElement("div");
+    srcDiv.className = "source-line";
+    srcDiv.textContent = srcText;
+
+    const tgtDiv = document.createElement("div");
+    tgtDiv.className = "target-line";
+    tgtDiv.textContent = tgtText;
+
+    entryDiv.append(tagDiv, srcDiv, tgtDiv);
+    return { entryDiv, tagDiv, srcDiv, tgtDiv };
+}
+
+function prependEntryElement(entryDiv) {
+    targetLog.insertBefore(entryDiv, targetLog.firstChild);
+    targetLog.scrollTop = 0;
+}
+
+function prependTranslationEntry(srcLangLabel, tgtLangLabel, originalText, translatedText) {
+    const e = createEntry("Detected: " + srcLangLabel + " → " + tgtLangLabel, originalText, translatedText);
+    prependEntryElement(e.entryDiv);
+}
+
+/* =====================================================================
+   LIVE (INTERIM) TRANSLATION PREVIEW
+   ===================================================================== */
+let liveEntry = null;
+let liveTimer = null;
+let liveSeq = 0;
+let liveAbort = null;
+let liveText = "";
+let liveResultText = "";
+let liveResultFor = "";
+let lastLiveRequestAt = 0;
+
+function scheduleLiveTranslate(text) {
+    const clean = normalizeText(text);
+    /* A single Han character has no stable translation ("你" alone can come
+       back as "you", "hello" or "hey"), so Chinese needs two before a preview
+       request is worth making. */
+    const minChars = currentListenMode === "zh" ? CONFIG.LIVE_MIN_CHARS_ZH : CONFIG.LIVE_MIN_CHARS;
+    if (!clean || clean.length < minChars) return;
+    if (clean === liveText) return;
+    liveText = clean;
+
+    clearTimeout(liveTimer);
+    /* Interim results arrive several times per second. Rate-limit the preview
+       so the free providers are not exhausted mid-sentence and a half-heard
+       hypothesis does not become the displayed translation. */
+    const earliest = lastLiveRequestAt + CONFIG.LIVE_MIN_INTERVAL_MS;
+    const wait = Math.max(CONFIG.LIVE_TRANSLATE_DEBOUNCE_MS, earliest - nowMs());
+    liveTimer = setTimeout(runLiveTranslate, wait);
+}
+
+async function runLiveTranslate() {
+    liveTimer = null;
+    const text = liveText;
+    if (!text || !currentListenMode) return;
+    if (liveResultFor && compactKey(liveResultFor) === compactKey(text)) return;
+
+    const dir = pickDirection();
+    if (!liveEntry || liveEntry.entryDiv.parentNode !== targetLog) {
+        liveEntry = createEntry("", "", "", "live");
+        prependEntryElement(liveEntry.entryDiv);
+    }
+    liveEntry.tagDiv.textContent = "Live: " + langLabel(dir.src) + " → " + langLabel(dir.tgt);
+    liveEntry.srcDiv.textContent = text;
+    if (!liveEntry.tgtDiv.textContent) liveEntry.tgtDiv.textContent = "Translating...";
+
+    const seq = ++liveSeq;
+    if (liveAbort) liveAbort.abort();
+    liveAbort = new AbortController();
+    lastLiveRequestAt = nowMs();
+
+    const res = await translateSingleChunk(text, dir.src, dir.tgt, liveAbort.signal);
+    if (res === null || seq !== liveSeq || !liveEntry) return;
+
+    liveResultText = res;
+    liveResultFor = text;
+    liveEntry.tgtDiv.textContent = res;
+}
+
+function clearLive() {
+    clearTimeout(liveTimer);
+    liveTimer = null;
+    liveSeq++;
+    liveText = "";
+    liveResultText = "";
+    liveResultFor = "";
+    if (liveAbort) { liveAbort.abort(); liveAbort = null; }
+    if (liveEntry) { liveEntry.entryDiv.remove(); liveEntry = null; }
+}
+
+/* =====================================================================
+   SPEECH SYNTHESIS (with stuck-state protection)
+   ===================================================================== */
+let ttsSpeaking = false;
+let ttsWatchdog = null;
+let ttsEchoKey = "";
+
+function pickVoice(lang) {
+    try {
+        const voices = window.speechSynthesis.getVoices() || [];
+        const wants = String(lang).toLowerCase();
+        const exact = voices.find(v => String(v.lang).toLowerCase() === wants);
+        if (exact) return exact;
+        return voices.find(v => String(v.lang).toLowerCase().indexOf(wants.slice(0, 2)) === 0) || null;
+    } catch (e) {
+        return null;
+    }
+}
+
+function stopSpeaking() {
+    if (!("speechSynthesis" in window)) return;
+    try { window.speechSynthesis.cancel(); } catch (e) {}
+    clearTimeout(ttsWatchdog);
+    ttsWatchdog = null;
+    ttsSpeaking = false;
+    ttsEchoKey = "";
+}
+
+function speakText(text, lang) {
+    if (!("speechSynthesis" in window)) return;
+    const clean = String(text || "").trim();
+    if (!clean) return;
+
+    try {
+        if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+            window.speechSynthesis.cancel();
+        }
+    } catch (e) { /* ignore */ }
+
+    const utterance = new SpeechSynthesisUtterance(clean);
+    utterance.lang = lang;
+    utterance.rate = 1;
+    const voice = pickVoice(lang);
+    if (voice) utterance.voice = voice;
+
+    const finish = () => {
+        clearTimeout(ttsWatchdog);
+        ttsWatchdog = null;
+        setTimeout(() => {
+            if (!window.speechSynthesis.speaking) {
+                ttsSpeaking = false;
+                ttsEchoKey = "";
+            }
+        }, 250);
+    };
+
+    utterance.onstart = () => { ttsSpeaking = true; };
+    utterance.onend = finish;
+    utterance.onerror = finish;
+
+    ttsSpeaking = true;
+    ttsEchoKey = compactKey(clean);
+
+    clearTimeout(ttsWatchdog);
+    const budget = Math.min(
+        CONFIG.TTS_WATCHDOG_MAX_MS,
+        CONFIG.TTS_WATCHDOG_BASE_MS + clean.length * CONFIG.TTS_WATCHDOG_PER_CHAR_MS
+    );
+    ttsWatchdog = setTimeout(() => {
+        ttsSpeaking = false;
+        ttsEchoKey = "";
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+    }, budget);
+
+    try {
+        window.speechSynthesis.speak(utterance);
+    } catch (e) {
+        ttsSpeaking = false;
+        ttsEchoKey = "";
+    }
+}
+
+/* Echo guard: drop only a hypothesis that is our own spoken output instead of
+   dropping every recognition result while the synthesiser is busy. */
+function isLikelyTtsEcho(text) {
+    if (!ttsSpeaking || !ttsEchoKey) return false;
+    const key = compactKey(text);
+    if (!key) return false;
+    return key === ttsEchoKey;
+}
+
+/* =====================================================================
+   SPEECH RECOGNITION - CONTINUOUS, IMMEDIATE, DUPLICATE-SAFE
+   ===================================================================== */
+let recognition = null;
+let recognitionActive = false;
+let audioReady = false;
+let hasEverStarted = false;
+let restartTimer = null;
+let startFallbackTimer = null;
+let sessionStartedAt = 0;
+let consecutiveFastEnds = 0;
+let startAttempts = 0;
+let lastCommittedNormalized = "";
+let lastCommittedAt = 0;
+let lastResultAt = 0;
+let networkFailures = 0;
+
+function updateLangBadge() {
+    if (!currentListenMode) {
+        langBadge.className = "lang-badge off";
+        langBadge.textContent = "OFF";
+        return;
+    }
+    langBadge.className = "lang-badge";
+    langBadge.textContent = activeLang.toUpperCase();
+}
+
+function refreshStatus() {
+    updateLangBadge();
+    if (!currentListenMode) {
+        statusIndicator.classList.remove("active");
+        setStatus("READY & AWAITING INPUT");
+        return;
+    }
+    const name = currentListenMode === "zh" ? "LISTENING CHINESE (zh-CN)" : "LISTENING ENGLISH (en-US)";
+    statusIndicator.classList.toggle("active", audioReady || micReady);
+
+    let suffix;
+    if (audioReady) suffix = " - LIVE (CONTINUOUS)";
+    else suffix = hasEverStarted ? " - RECONNECTING..." : " - STARTING MIC...";
+    setStatus(name + suffix);
+}
+
+function markAudioReady() {
+    clearTimeout(startFallbackTimer);
+    if (audioReady) return;
+    audioReady = true;
+    refreshStatus();
+}
+
+function startRecognition(lang) {
+    if (!recognition || !currentListenMode || isIntentionalStop) return;
+
+    clearTimeout(restartTimer);
+    restartTimer = null;
+
+    activeLang = lang;
+    if (recognition.lang !== lang) recognition.lang = lang;
+
+    if (recognitionActive) return;          // never start() a running session
+
+    if (audioCtx && audioCtx.state === "suspended") {
+        try { audioCtx.resume(); } catch (e) {}
+    }
+
+    audioReady = false;
+    refreshStatus();
+
+    try {
+        recognition.start();
+        recognitionActive = true;
+        startAttempts = 0;
+    } catch (err) {
+        if (err && err.name === "InvalidStateError") {
+            recognitionActive = true;       // wait for onend
+            return;
+        }
+        recognitionActive = false;
+        if (++startAttempts <= 20) {
+            restartTimer = setTimeout(() => startRecognition(activeLang), CONFIG.RESTART_DELAY_MS);
+        } else {
+            setStatus("COULD NOT START RECOGNIZER - CLICK THE MODE BUTTON AGAIN");
+        }
+    }
+}
+
+function abortRecognition() {
+    recognitionActive = false;
+    if (!recognition) return;
+    try { recognition.abort(); } catch (e) {}
+}
+
+function waitForRecognitionIdle(timeoutMs) {
+    return new Promise((resolve) => {
+        const deadline = nowMs() + timeoutMs;
+        const tick = () => {
+            if (!recognitionActive || nowMs() >= deadline) { resolve(); return; }
+            setTimeout(tick, 60);
+        };
+        tick();
+    });
+}
+
+/* Commits a recognised phrase to Real-Time Input IMMEDIATELY (no buffering)
+   and starts its translation. */
+function commitSourceText(rawText) {
+    const norm = normalizeText(rawText);
+    if (!norm) return false;
+
+    if (lastCommittedNormalized && compactKey(norm) === compactKey(lastCommittedNormalized)) {
+        if (nowMs() - lastCommittedAt < CONFIG.DUPLICATE_WINDOW_MS) return false;
+    }
+
+    lastCommittedNormalized = norm;
+    lastCommittedAt = nowMs();
+
+    liveSourceText = "";
+    renderLiveSource();
+    prependCommittedSource(norm);
+
+    const dir = pickDirection();
+    const tag = "Detected: " + langLabel(dir.src) + " → " + langLabel(dir.tgt);
+
+    const reusable = (liveResultText && compactKey(liveResultFor) === compactKey(norm))
+        ? liveResultText
+        : null;
+
+    clearTimeout(liveTimer);
+    liveTimer = null;
+    liveSeq++;
+    if (liveAbort) { liveAbort.abort(); liveAbort = null; }
+
+    let entry;
+    if (liveEntry && liveEntry.entryDiv.parentNode === targetLog) {
+        entry = liveEntry;
+        entry.entryDiv.classList.remove("live");
+        entry.tagDiv.textContent = tag;
+        entry.srcDiv.textContent = norm;
+        entry.tgtDiv.textContent = reusable || "Translating...";
+    } else {
+        entry = createEntry(tag, norm, reusable || "Translating...");
+        prependEntryElement(entry.entryDiv);
+    }
+
+    liveEntry = null;
+    liveText = "";
+    liveResultText = "";
+    liveResultFor = "";
+
+    const speakLang = dir.tgt === "zh" ? CONFIG.LANG_ZH : CONFIG.LANG_EN;
+
+    if (reusable) {
+        if (autoSpeakCheckbox.checked) speakText(reusable, speakLang);
+    } else {
+        translateText(norm, dir.src, dir.tgt)
+            .then((res) => {
+                const out = res && res.translatedText ? res.translatedText : "";
+                entry.tgtDiv.textContent = out || "(translation unavailable)";
+                if (out && autoSpeakCheckbox.checked) speakText(out, speakLang);
+            })
+            .catch((err) => {
+                console.warn("Translation error:", err);
+                entry.tgtDiv.textContent = "(translation failed)";
+            });
+    }
+
+    return true;
+}
+
+const SpeechRecognitionCtor = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+if (SpeechRecognitionCtor) {
+    recognition = new SpeechRecognitionCtor();
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 1;
+
+    recognition.onstart = () => {
+        recognitionActive = true;
+        hasEverStarted = true;
+        startAttempts = 0;
+        sessionStartedAt = nowMs();
+        lastResultAt = nowMs();
+        clearTimeout(startFallbackTimer);
+        startFallbackTimer = setTimeout(markAudioReady, 200);
+    };
+
+    recognition.onaudiostart = () => { recognitionActive = true; markAudioReady(); };
+    recognition.onspeechstart = markAudioReady;
+
+    recognition.onresult = (event) => {
+        if (!currentListenMode || isIntentionalStop) return;
+
+        recognitionActive = true;
+        lastResultAt = nowMs();
+        markAudioReady();
+
+        const results = event.results;
+        if (!results) return;
+
+        const changedFrom = Number.isInteger(event.resultIndex) && event.resultIndex >= 0
+            ? event.resultIndex
+            : 0;
+
+        const finals = [];
+        const interimParts = [];
+
+        /* Only read results from resultIndex onward. This prevents stale or
+           duplicated interim fragments from earlier results from being written
+           back into the live line, which used to make the dashboard look
+           garbled during continuous speech. */
+        for (let i = changedFrom; i < results.length; i++) {
+            const result = results[i];
+            if (!result) continue;
+            const alt = result[0];
+            const transcript = alt && alt.transcript ? String(alt.transcript) : "";
+            if (result.isFinal) {
+                const phrase = normalizeText(transcript);
+                if (phrase) finals.push(phrase);
+            } else if (transcript) {
+                interimParts.push(transcript);
+            }
+        }
+
+        const interim = normalizeText(interimParts.join(" "));
+        const combined = normalizeText(finals.join(" ") + " " + interim);
+
+        if (isLikelyTtsEcho(combined)) return;
+
+        if (finals.length) {
+            /* Commit all finals from this event as one line so continuous
+               speech is not broken into reversed fragments in the dashboard. */
+            const joinedFinals = normalizeText(finals.join(" "));
+            if (joinedFinals) commitSourceText(joinedFinals);
+        }
+
+        liveSourceText = interim;
+        renderLiveSource();
+
+        if (liveSourceText) scheduleLiveTranslate(liveSourceText);
+    };
+
+    recognition.onerror = (event) => {
+        const code = event && event.error ? event.error : "unknown";
+        switch (code) {
+            case "no-speech":
+            case "aborted":
+                return;                             // onend performs the restart
+            case "network":
+                networkFailures++;
+                if (networkFailures >= CONFIG.NETWORK_FAILURE_LIMIT) {
+                    setStatus("SPEECH SERVICE UNREACHABLE - AUDIO IS STILL CAPTURED");
+                } else {
+                    setStatus("NETWORK ERROR - RETRYING (SPEECH NEEDS INTERNET)");
+                }
+                consecutiveFastEnds += 2;
+                return;
+            case "not-allowed":
+            case "service-not-allowed":
+                stopListening();
+                setStatus("MICROPHONE BLOCKED - ALLOW ACCESS IN BROWSER");
+                return;
+            case "audio-capture":
+                stopListening();
+                setStatus("NO MICROPHONE FOUND");
+                return;
+            case "language-not-supported":
+                stopListening();
+                setStatus("LANGUAGE NOT SUPPORTED BY THIS BROWSER");
+                return;
+            default:
+                setStatus("ERROR: " + String(code).toUpperCase());
+        }
+    };
+
+    recognition.onend = () => {
+        audioReady = false;
+        recognitionActive = false;
+        clearTimeout(startFallbackTimer);
+
+        /* The browser discards a trailing interim result when a session ends.
+           Commit it so no words are lost - unless it replays the phrase that
+           was just finalised. */
+        if (currentListenMode && !isIntentionalStop && liveSourceText && !ttsSpeaking) {
+            const leftover = normalizeText(liveSourceText);
+            const leftCompact = compactKey(leftover);
+            const lastCompact = lastCommittedNormalized ? compactKey(lastCommittedNormalized) : "";
+            const isReplay = lastCompact && leftCompact === lastCompact
+                && (nowMs() - lastCommittedAt) < 1500;
+            const isExtension = lastCompact && leftCompact.length > lastCompact.length
+                && leftCompact.indexOf(lastCompact) === 0
+                && (nowMs() - lastCommittedAt) < 1500;
+            if (leftover && !isReplay && !isExtension) commitSourceText(leftover);
+        }
+
+        /* Always clear the stale interim line so the dashboard does not keep
+           showing a frozen hypothesis while the next session starts. */
+        liveSourceText = "";
+        renderLiveSource();
+
+        if (currentListenMode && !isIntentionalStop) {
+            const lived = nowMs() - sessionStartedAt;
+            consecutiveFastEnds = lived < 500 ? consecutiveFastEnds + 1 : 0;
+            const delay = Math.min(
+                CONFIG.RESTART_DELAY_MS + consecutiveFastEnds * CONFIG.RESTART_BACKOFF_STEP_MS,
+                CONFIG.RESTART_MAX_DELAY_MS
+            );
+            refreshStatus();
+            clearTimeout(restartTimer);
+            restartTimer = setTimeout(() => startRecognition(activeLang), delay);
+        } else {
+            clearLive();
+            refreshStatus();
+        }
+    };
+} else {
+    setStatus("SPEECH RECOGNITION NOT SUPPORTED - USE CHROME OR EDGE");
+}
+
+/* =====================================================================
+   STALL RECOVERY
+   A Chrome zh-CN session can stay "running" while producing nothing. If the
+   microphone carries real speech and no result arrived for a while, restart
+   it. Two conditions keep this from firing on a healthy session: the input
+   has to exceed STALL_MIN_LEVEL *and* speech has to have been detected within
+   STALL_SPEECH_WINDOW_MS. Without the second check the auto-level stage
+   pushes room noise above STALL_MIN_LEVEL, so a quiet zh-CN session was
+   aborted every STALL_RESULT_TIMEOUT_MS and every phrase still waiting to be
+   finalised was thrown away - heard as "Chinese is not captured quickly". */
+setInterval(() => {
+    if (!currentListenMode || isIntentionalStop || !recognition) return;
+    if (!recognitionActive || ttsSpeaking) return;
+    if (micLevel < CONFIG.STALL_MIN_LEVEL) return;
+
+    const stamp = nowMs();
+    if (stamp - lastSpeechAt > CONFIG.STALL_SPEECH_WINDOW_MS) return;
+    if (stamp - lastResultAt < CONFIG.STALL_RESULT_TIMEOUT_MS) return;
+
+    lastResultAt = stamp;
+    try {
+        recognition.abort();                    // onend restarts the session
+    } catch (e) {
+        recognitionActive = false;
+        startRecognition(activeLang);
+    }
+}, CONFIG.STALL_CHECK_MS);
+
+/* =====================================================================
+   LISTEN MODE CONTROL
+   ===================================================================== */
+function clearModeButtons() {
+    [listenZhBtn, listenEnBtn].forEach(btn => btn.classList.remove("active"));
+}
+
+function stopListening() {
+    isIntentionalStop = true;
+    currentListenMode = null;
+
+    clearTimeout(restartTimer);
+    restartTimer = null;
+    clearTimeout(startFallbackTimer);
+
+    clearModeButtons();
+    abortRecognition();
+    audioReady = false;
+    stopSpeaking();
+    clearLive();
+
+    liveSourceText = "";
+    renderLiveSource();
+    refreshStatus();
+
+    /* Do not throw the tail away: publish the in-flight segment, then release
+       the microphone so the recorder can finish writing it. */
+    flushRecorder().then(() => {
+        closeMicrophone();
+        refreshMicState();
+    });
+}
+
+async function setActiveListenMode(mode, button, langCode) {
+    if (currentListenMode === mode) {
+        stopListening();
+        return;
+    }
+
+    const wasListening = Boolean(currentListenMode);
+
+    /* Detach the previous session cleanly before starting the new one. */
+    isIntentionalStop = true;
+    currentListenMode = null;
+    clearTimeout(restartTimer);
+    restartTimer = null;
+    clearTimeout(startFallbackTimer);
+    abortRecognition();
+    await flushRecorder();          // keep the tail of the previous session
+    clearLive();
+    liveSourceText = "";
+    renderLiveSource();
+    if (wasListening) await waitForRecognitionIdle(300);
+
+    isIntentionalStop = false;
+    clearModeButtons();
+    button.classList.add("active");
+    currentListenMode = mode;
+    activeLang = langCode;
+    lastListenLangCode = mode;
+    consecutiveFastEnds = 0;
+    startAttempts = 0;
+    networkFailures = 0;
+    lastCommittedNormalized = "";
+    lastCommittedAt = 0;
+    lastResultAt = nowMs();
+    sessionStartedAt = nowMs();
+    refreshStatus();
+
+    /* The browser recogniser opens its own capture path and does not use the
+       stream requested below, so it is started in parallel with the
+       getUserMedia handshake. Waiting for the handshake first pushed the first
+       recognised phrase back by the whole permission round trip. */
+    if (recognition) startRecognition(langCode);
+
+    const ok = await openMicrophone(micSelect.value || "");
+    if (!ok) {
+        currentListenMode = null;
+        clearModeButtons();
+        abortRecognition();
+        updateLangBadge();
+        statusIndicator.classList.remove("active");
+        /* Aborting the recogniser fires onend, which rewrites the status line,
+           so the microphone error is restored here and not lost. */
+        if (lastMicErrorName) setStatus(micErrorMessage(lastMicErrorName));
+        return;
+    }
+    if (currentListenMode !== mode || isIntentionalStop) return;
+
+    /* Real audio capture always runs, even when recognition is unavailable. */
+    startSegmentedRecording();
+
+    if (!recognition) {
+        setStatus("BROWSER RECOGNITION UNAVAILABLE - AUDIO IS STILL CAPTURED");
+        return;
+    }
+    startRecognition(langCode);          // no-op when the parallel start already succeeded
+}
+
+listenZhBtn.addEventListener("click", () => setActiveListenMode("zh", listenZhBtn, CONFIG.LANG_ZH));
+listenEnBtn.addEventListener("click", () => setActiveListenMode("en", listenEnBtn, CONFIG.LANG_EN));
+
+/* =====================================================================
+   MICROPHONE TEST BUTTON
+   ===================================================================== */
+micTestBtn.addEventListener("click", async () => {
+    const ok = await openMicrophone(micSelect.value || "");
+    if (ok) {
+        setStatus("MICROPHONE READY - SPEAK TO SEE THE LEVEL MOVE");
+        renderDiagnostics();
+    }
+});
+
+if (navigator.mediaDevices && navigator.mediaDevices.addEventListener) {
+    navigator.mediaDevices.addEventListener("devicechange", () => { listMicrophones(); });
+}
+
+/* =====================================================================
+   TABS
+   ===================================================================== */
+tabSpeech.addEventListener("click", () => {
+    tabSpeech.classList.add("active");
+    tabText.classList.remove("active");
+    speechControls.style.display = "grid";
+    textControls.style.display = "none";
+});
+
+tabText.addEventListener("click", () => {
+    tabText.classList.add("active");
+    tabSpeech.classList.remove("active");
+    speechControls.style.display = "none";
+    textControls.style.display = "block";
+    if (currentListenMode) stopListening();
+});
+
+/* =====================================================================
+   MANUAL TEXT TRANSLATION
+   ===================================================================== */
+$("translateManualBtn").addEventListener("click", async () => {
+    const text = inputText.value.trim();
+    if (!text) {
+        setStatus("PLEASE ENTER TEXT");
+        return;
+    }
+
+    setStatus("TRANSLATING...");
+    translationProgress.textContent = "Preparing text...";
+    prependCommittedSource(text);
+
+    const isChinese = ZH_TEST.test(text);
+    const srcLang = isChinese ? "zh" : "en";
+    const tgtLang = isChinese ? "en" : "zh";
+
+    const chunks = splitTextIntoChunks(text, CONFIG.TRANSLATION_CHUNK_SIZE);
+    translationProgress.textContent = "Translating " + chunks.length + " chunk"
+        + (chunks.length === 1 ? "" : "s") + "...";
+
+    try {
+        const res = await translateText(text, srcLang, tgtLang, {
+            progressCallback: (current, total) => {
+                translationProgress.textContent = "Translating chunk " + current + " of " + total + "...";
+            }
+        });
+
+        if (res.translatedText) {
+            prependTranslationEntry(langLabel(srcLang), langLabel(tgtLang), text, res.translatedText);
+        }
+
+        setStatus("READY & AWAITING INPUT");
+        translationProgress.textContent = "Translation complete - " + chunks.length + " chunk"
+            + (chunks.length === 1 ? "" : "s") + " processed.";
+
+        if (autoSpeakCheckbox.checked && res.translatedText) {
+            speakText(res.translatedText, isChinese ? CONFIG.LANG_EN : CONFIG.LANG_ZH);
+        }
+
+        inputText.value = "";
+    } catch (error) {
+        console.warn("Translation error:", error);
+        setStatus("TRANSLATION ERROR");
+        translationProgress.textContent = "Could not translate the text.";
+    }
+});
+
+/* =====================================================================
+   UI TRANSLATION TOGGLE
+   ===================================================================== */
+let isUiChinese = false;
+
+translateUiBtn.addEventListener("click", () => {
+    isUiChinese = !isUiChinese;
+    $("labelTabSpeech").textContent = isUiChinese ? "语音模式" : "Speech-Based";
+    $("labelTabText").textContent = isUiChinese ? "文本模式" : "Text";
+    $("labelTranslateUi").textContent = isUiChinese ? "界面翻译" : "Translate UI";
+    $("labelClearAll").textContent = isUiChinese ? "清空全部" : "Clear All";
+    $("labelVoiceControls").textContent = isUiChinese ? "语音输入控制" : "Voice Input Controls";
+    $("labelOutputTitle").textContent = isUiChinese ? "翻译输出" : "Translation Output";
+    $("labelAutoRead").textContent = isUiChinese ? "自动朗读翻译文本" : "Auto-read translation aloud";
+    $("labelSensitivity").textContent = isUiChinese ? "麦克风灵敏度" : "Mic Sensitivity";
+    $("labelSharpness").textContent = isUiChinese ? "语音清晰度" : "Voice Sharpness";
+    $("labelProfile").textContent = isUiChinese ? "采集清晰度" : "Capture Clarity";
+    $("labelAudioLevel").textContent = isUiChinese ? "音频信号强度" : "Audio Signal Level";
+    $("labelFlushDelay").textContent = isUiChinese ? "实时翻译延迟" : "Live Translate Delay";
+    $("labelMic").textContent = isUiChinese ? "麦克风" : "Microphone";
+    $("labelCapture").textContent = isUiChinese ? "已捕获语音" : "Captured Voice";
+    $("labelDiag").textContent = isUiChinese ? "诊断信息" : "Diagnostics";
+    $("sourceTitle").textContent = isUiChinese ? "实时输入" : "Real-Time Input";
+    $("targetTitle").textContent = isUiChinese ? "检测日志" : "Detected Log";
+
+    listenZhBtn.textContent = isUiChinese ? "监听中文" : "Listen Chinese";
+    listenEnBtn.textContent = isUiChinese ? "监听英文" : "Listen English";
+    micTestBtn.textContent = isUiChinese ? "启用 / 测试麦克风" : "Enable / Test Microphone";
+    downloadCaptureBtn.textContent = isUiChinese ? "下载最近录音" : "Download Last Capture";
+    $("translateManualBtn").textContent = isUiChinese ? "翻译文本" : "Translate Text";
+});
+
+/* =====================================================================
+   ACTIONS
+   ===================================================================== */
+$("clearAllBtn").addEventListener("click", () => {
+    inputText.value = "";
+    sourceText.textContent = "";
+    targetLog.textContent = "";
+    liveSourceEl = null;
+    liveSourceText = "";
+    liveEntry = null;
+    liveText = "";
+    liveResultText = "";
+    liveResultFor = "";
+    translationProgress.textContent = "";
+    clearLive();
+    lastCommittedNormalized = "";
+    lastCommittedAt = 0;
+    if (!currentListenMode) setStatus("READY & AWAITING INPUT");
+});
+
+$("copySourceBtn").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(sourceText.innerText); }
+    catch (e) { console.warn("Copy failed:", e); }
+});
+
+$("copyTargetBtn").addEventListener("click", async () => {
+    try { await navigator.clipboard.writeText(targetLog.innerText); }
+    catch (e) { console.warn("Copy failed:", e); }
+});
+
+downloadCaptureBtn.addEventListener("click", () => {
+    if (!lastCaptureUrl) return;
+    const link = document.createElement("a");
+    link.href = lastCaptureUrl;
+    link.download = "voice-capture-" + Date.now() + ".webm";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+});
+
+inputText.addEventListener("keydown", (event) => {
+    if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+        event.preventDefault();
+        $("translateManualBtn").click();
+    }
+});
+
+document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible") return;
+    if (audioCtx && audioCtx.state === "suspended") {
+        try { audioCtx.resume(); } catch (e) {}
+    }
+    if (currentListenMode && !isIntentionalStop && !recognitionActive) {
+        startRecognition(activeLang);
+    }
+});
+
+window.addEventListener("beforeunload", () => {
+    isIntentionalStop = true;
+    abortRecognition();
+    pruneRecorder();
+    closeMicrophone();
+    stopSpeaking();
+});
+
+sensSlider.addEventListener("input", applySensitivity);
+
+flushSlider.addEventListener("input", () => {
+    const ms = Number(flushSlider.value);
+    CONFIG.LIVE_TRANSLATE_DEBOUNCE_MS = ms;
+    $("flushValue").textContent = ms + "ms";
+});
+
+sharpSlider.addEventListener("input", () => {
+    applyEq();                             // live, no rebuild needed
+});
+
+captureProfile.addEventListener("change", () => {
+    captureProfileKey = Object.prototype.hasOwnProperty.call(CAPTURE_PROFILES, captureProfile.value)
+        ? captureProfile.value
+        : "sharp";
+    refreshProfileUi();
+    reapplyCaptureChain();
+});
+
+/* =====================================================================
+   DIAGNOSTICS
+   ===================================================================== */
+function renderDiagnostics() {
+    if (!diagList) return;
+    diagList.textContent = "";
+
+    const rows = [];
+    const add = (ok, label, detail) => rows.push({ ok, label, detail });
+
+    add(window.isSecureContext === true, "Secure context",
+        window.isSecureContext ? "yes (microphone allowed)" : "NO - microphone blocked on plain http");
+    const hasGum = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+    add(hasGum, "getUserMedia", hasGum ? "available" : "NOT AVAILABLE");
+    const recOk = typeof window.MediaRecorder === "function";
+    add(recOk, "MediaRecorder", recOk ? (recorderMime() || "default codec") : "NOT AVAILABLE");
+    add(!!(window.AudioContext || window.webkitAudioContext), "AudioContext",
+        (window.AudioContext || window.webkitAudioContext) ? "available" : "NOT AVAILABLE");
+    add(!!SpeechRecognitionCtor, "Browser speech recognition",
+        SpeechRecognitionCtor ? "available" : "NOT AVAILABLE");
+    add(micReady, "Microphone stream", micReady ? "open" : "closed");
+    add(micReady, "Capture chain", micReady
+        ? activeProfile().label + ", sharpness " + sharpSlider.value
+            + ", gain x" + lastGainTotal.toFixed(1)
+            + (micSettings
+                ? ", " + (micSettings.sampleRate || "?") + " Hz"
+                    + ", EC " + (micSettings.echoCancellation ? "on" : "off")
+                    + ", NS " + (micSettings.noiseSuppression ? "on" : "off")
+                    + ", AGC " + (micSettings.autoGainControl ? "on" : "off")
+                : "")
+        : "microphone closed");
+
+    rows.forEach(r => {
+        const line = document.createElement("div");
+        line.className = r.ok ? "ok" : "bad";
+        line.textContent = (r.ok ? "[ok] " : "[--] ") + r.label + ": " + r.detail;
+        diagList.appendChild(line);
+    });
+}
+
+/* =====================================================================
+   INIT
+   ===================================================================== */
+applySensitivity();
+applyEq();
+refreshProfileUi();
+$("flushValue").textContent = CONFIG.LIVE_TRANSLATE_DEBOUNCE_MS + "ms";
+refreshMicState();
+refreshStatus();
+
+if (window.isSecureContext !== true) {
+    setStatus("NEEDS HTTPS FOR MICROPHONE ACCESS");
+}
+</script>
+
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"8f7bcd9a33404b44b84a2b98816129be","r":1,"spa":2}' crossorigin="anonymous"></script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"8f7bcd9a33404b44b84a2b98816129be","r":1,"spa":2}' crossorigin="anonymous"></script>
+</body>
+</html>
